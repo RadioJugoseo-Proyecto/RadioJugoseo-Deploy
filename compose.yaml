@@ -1,0 +1,84 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Ejecutar preparar.ps1}
+    volumes:
+      - datos_mysql:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h127.0.0.1 -uroot -e "SELECT 1" >/dev/null 2>&1']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 45s
+    restart: unless-stopped
+
+  usuarios:
+    build:
+      context: ./sources/usuarios
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/radiojugoseo_usuarios?sslMode=DISABLED&allowPublicKeyRetrieval=true"
+      DB_PASSWORD: ${DB_PASSWORD:?Ejecutar preparar.ps1}
+      JWT_SECRET: ${JWT_SECRET:?Ejecutar preparar.ps1}
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx512m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  programas:
+    build:
+      context: ./sources/programas
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/radiojugoseo_programas?sslMode=DISABLED&allowPublicKeyRetrieval=true"
+      DB_PASSWORD: ${DB_PASSWORD:?Ejecutar preparar.ps1}
+      JWT_SECRET: ${JWT_SECRET:?Ejecutar preparar.ps1}
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx512m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  tienda:
+    build:
+      context: ./sources/tienda
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/radiojugoseo_tienda?sslMode=DISABLED&allowPublicKeyRetrieval=true"
+      DB_PASSWORD: ${DB_PASSWORD:?Ejecutar preparar.ps1}
+      JWT_SECRET: ${JWT_SECRET:?Ejecutar preparar.ps1}
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx512m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./sources/gateway
+    environment:
+      GATEWAY_USUARIOS_URI: http://usuarios:8081
+      GATEWAY_PROGRAMAS_URI: http://programas:8082
+      GATEWAY_TIENDA_URI: http://tienda:8083
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx384m"
+    depends_on:
+      - usuarios
+      - programas
+      - tienda
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./sources/frontend
+      args:
+        VITE_API_URL: http://localhost:8090
+    ports:
+      - "127.0.0.1:8090:80"
+    depends_on:
+      - gateway
+    restart: unless-stopped
+
+volumes:
+  datos_mysql:

@@ -1,0 +1,7 @@
+# Requiere un proxy HTTPS en el host, aun no configurado.
+# Mantiene Nginx accesible solo desde localhost:8090.
+services:
+  frontend:
+    build:
+      args:
+        VITE_API_URL: "${PUBLIC_ORIGIN:?Definir la URL HTTPS real en .env}"
