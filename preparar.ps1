@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $base = "$env:USERPROFILE\Downloads"
 $deploy = $PSScriptRoot
 $sources = Join-Path $deploy 'sources'
@@ -72,5 +72,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON radiojugoseo_programas.* TO 'jugoseo_app
 GRANT SELECT, INSERT, UPDATE, DELETE ON radiojugoseo_tienda.* TO 'jugoseo_app'@'%';
 "@
 [IO.File]::WriteAllText((Join-Path $init '06-permisos.sql'), $sql, $utf8)
+foreach ($file in Get-ChildItem -LiteralPath $init -Filter '*.sql') {
+    $sqlText = [IO.File]::ReadAllText($file.FullName)
+    [IO.File]::WriteAllText($file.FullName, "SET NAMES utf8mb4;`n$sqlText", $utf8)
+}
 Write-Host 'LISTO: seis scripts SQL, cinco copias de codigo y credenciales nuevas (no impresas).' -ForegroundColor Green
 Write-Host 'No se modificaron los repositorios originales ni las bases existentes.'

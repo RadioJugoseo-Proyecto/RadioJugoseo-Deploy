@@ -73,9 +73,9 @@ services:
     build:
       context: ./sources/frontend
       args:
-        VITE_API_URL: http://localhost:8090
+        VITE_API_URL: "http://localhost:${LOCAL_PORT:-8090}"
     ports:
-      - "127.0.0.1:8090:80"
+      - "127.0.0.1:${LOCAL_PORT:-8090}:80"
     depends_on:
       - gateway
     restart: unless-stopped

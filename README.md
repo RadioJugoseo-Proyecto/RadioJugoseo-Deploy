@@ -6,17 +6,42 @@ Configuración de despliegue del proyecto académico RadioJugoseo. Seis contened
 
 El entorno Docker local fue compilado y probado en Windows el 3 de diciembre de 2026: seis contenedores activos, catálogo de seis productos y cuatro programas con 19 horarios, tres roles, regresión funcional de 16 comprobaciones y persistencia de MySQL tras recrear los contenedores. La preparación Linux y el despliegue cloud fueron ejecutados y validados exitosamente en AWS EC2 el 3 de diciembre de 2026.
 
-## Windows (local)
+## Windows (local) — instalación automatizada
 
-Requisitos: Docker Desktop con motor activo, Git, los cinco repositorios locales en Downloads y PowerShell. En una copia nueva de este repositorio, ejecutar:
+Requisitos: Windows PowerShell 5.1 o superior, Git, Docker Desktop iniciado con contenedores Linux, conexión a Internet y puerto 8090 libre. No se requiere instalar Java, Maven, Node.js ni MySQL en el host.
+
+Desde PowerShell, en una carpeta de trabajo nueva:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\preparar.ps1
-docker compose -p radiojugoseo-local config --quiet
-docker compose -p radiojugoseo-local up -d --build
+git clone https://github.com/RadioJugoseo-Proyecto/RadioJugoseo-Deploy.git
+cd RadioJugoseo-Deploy
+powershell.exe -ExecutionPolicy Bypass -File .\instalar.ps1
 ```
 
-Abrir http://localhost:8090. El script rechaza sobrescribir un entorno preparado. Comprobar previamente que no exista otro proyecto/volumen con el mismo nombre; no regenerar secretos para un volumen existente. MySQL inicia los esquemas solo en un volumen nuevo. Para detener, `docker compose -p radiojugoseo-local down` sin `-v`.
+El instalador descarga las cinco versiones fijadas, genera secretos nuevos, prepara los esquemas SQL con UTF-8 y datos ficticios, compila los módulos secuencialmente, inicia seis contenedores y verifica las APIs, los tres roles, el catálogo y los horarios. No modifica instalaciones existentes ni recursos AWS.
+
+Cuando aparezca `LISTO: http://localhost:8090`, abrir esa dirección en el navegador. Para consultar las tres credenciales generadas, desde la carpeta del repositorio ejecutar:
+
+```powershell
+notepad.exe (Join-Path (Get-Location).Path '.env.demo')
+```
+
+Las contraseñas son exclusivas de cada instalación y no deben publicarse. Se inicializan seis productos, cuatro programas, 19 horarios y tres cuentas (Cliente, Locutor y Administrador), con dos programas asignados al locutor.
+
+### Operación local
+
+Desde la misma carpeta del repositorio:
+
+```powershell
+docker compose -p radiojugoseo -f compose.yaml ps
+docker compose -p radiojugoseo -f compose.yaml down
+docker compose -p radiojugoseo -f compose.yaml up -d
+```
+
+`down` conserva el volumen MySQL. No utilizar `down -v` si se desea conservar los datos. No ejecutar de nuevo el instalador para iniciar una instalación ya completada. Si una instalación preparada falla antes de terminar, puede reanudarse con `powershell.exe -ExecutionPolicy Bypass -File .\instalar.ps1 -Reanudar`, conservando el mismo proyecto, puerto y carpeta. Consultar `docker compose -p radiojugoseo -f compose.yaml logs --tail=100` para diagnosticar errores. Para una prueba aislada pueden especificarse `-Proyecto` y `-Puerto`; utilizar esos mismos valores al reanudar y el nombre de proyecto correspondiente en los comandos de Compose.
+
+El flujo definitivo sin parámetros se validó el 3 de diciembre de 2026 en Windows con Docker Compose 2.2.3, desde una copia nueva, con fuentes, secretos y volumen MySQL nuevos, aprovechando la caché de imágenes y dependencias de Docker del equipo. La instalación depende de la disponibilidad de Internet, Docker y los repositorios e imágenes externos.
+
 
 ## Linux / EC2 (validado)
 
@@ -38,7 +63,7 @@ Si cambia la URL pública, modificar `PUBLIC_ORIGIN` y reconstruir el frontend. 
 
 ## Seguridad y datos iniciales
 
-Los archivos `.env`, `sources/` y `mysql/` son generados e ignorados por Git. No publicar sus contenidos ni las salidas de `docker compose config` que incluyan secretos. La base nueva contiene roles y productos; las cuentas y los programas se inicializan por separado con datos ficticios y contraseñas nuevas. No importar datos personales de la instalación anterior. No eliminar volúmenes para resolver fallas.
+Los archivos `.env`, `.env.demo`, `.instalacion.json`, `sources/` y `mysql/` son generados e ignorados por Git. No publicar sus contenidos ni las salidas de `docker compose config` que incluyan secretos. El instalador local genera automáticamente roles, productos, cuentas y programas de demostración. En la preparación Linux/EC2 las cuentas y programas se inicializan por separado con datos ficticios y contraseñas nuevas. No importar datos personales de la instalación anterior. No eliminar volúmenes para resolver fallas.
 
 ## Resultados del despliegue AWS
 
@@ -112,7 +137,7 @@ Estas mediciones corresponden al funcionamiento de demostración, no a pruebas d
 - El certificado utilizado en la demostración vence el 10 de diciembre de 2026.
 - La renovación automática del certificado no está configurada.
 - El proxy HTTPS requiere configuración manual adicional a los scripts de este repositorio.
-- Se corrigió la codificación de cuatro descripciones de productos en la base desplegada. Queda pendiente incorporar una configuración explícita UTF-8 a futuras inicializaciones.
+- Se corrigió la codificación de cuatro descripciones de productos en la base desplegada. Los scripts de preparación incorporan ahora una configuración explícita UTF-8; el instalador local verificó las seis descripciones originales y el contenido de los cuatro programas en una base nueva.
 
 ## Repositorios de aplicación
 

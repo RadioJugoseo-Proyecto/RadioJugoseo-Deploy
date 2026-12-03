@@ -10,3 +10,5 @@
 *.pfx
 *.sql.gz
 *.dump
+
+/.instalacion.json

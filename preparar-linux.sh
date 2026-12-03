@@ -54,6 +54,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON radiojugoseo_usuarios.* TO 'jugoseo_app'
 GRANT SELECT, INSERT, UPDATE, DELETE ON radiojugoseo_programas.* TO 'jugoseo_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON radiojugoseo_tienda.* TO 'jugoseo_app'@'%';
 SQL
+for sql_file in "$init"/*.sql; do
+  { printf 'SET NAMES utf8mb4;\n'; cat "$sql_file"; } > "$sql_file.tmp"
+  mv -- "$sql_file.tmp" "$sql_file"
+done
 chmod 644 "$init"/*.sql
 # El directorio mysql queda privado en el host. El bind mount de init
 # es legible dentro del contenedor para el usuario mysql.
